@@ -1,7 +1,9 @@
 import type { On } from 'claude-code'
 import { expect, mock, test } from 'claude-code/testing'
 
+import type { Agente } from '../types'
 import { PROFESIONES } from './clawds'
+import { eligeProfesion, enTemporada, PROBABILIDAD_TEMPORADA } from './profesiones'
 
 const PANEL = {
   plugin: 'equipo-clawd',
@@ -547,4 +549,44 @@ test('los botones de arriba empiezan a la izquierda, como los Clawds, y la escob
   await ui.press({ key: 'limpiar' })
   expect((await ui.find({ type: 'Text', text: /Aún no hay agentes/ })) !== undefined).toBe(true)
   await ui.unmount()
+})
+
+// A day of 2026 at noon, in the computer's own time, and a luck that always draws the same number.
+const dia = (mes: number, d: number) => new Date(2026, mes - 1, d, 12, 0).getTime()
+const suerte = (n: number) => () => n
+const DE_TEMPORADA = ['christmas', 'halloween']
+
+test('Papá Noel solo sale en diciembre, y la calabaza, del 25 al 31 de octubre', async () => {
+  // With the luckiest draw, a seasonal costume in force wins, from its first day to its last.
+  expect(eligeProfesion([], dia(12, 1), suerte(0))).toBe('christmas')
+  expect(eligeProfesion([], dia(12, 31), suerte(0))).toBe('christmas')
+  expect(eligeProfesion([], dia(10, 25), suerte(0))).toBe('halloween')
+  expect(eligeProfesion([], dia(10, 31), suerte(0))).toBe('halloween')
+  // Out of season they never come, whatever the luck.
+  for (const fecha of [dia(11, 30), dia(1, 1), dia(10, 24), dia(11, 1), dia(6, 15)]) {
+    for (const n of [0, 0.1, 0.5, 0.99]) expect(DE_TEMPORADA.includes(eligeProfesion([], fecha, suerte(n)))).toBe(false)
+  }
+  // In season, past its one-in-six chance, an agent gets one of the year's costumes.
+  expect(DE_TEMPORADA.includes(eligeProfesion([], dia(12, 10), suerte(PROBABILIDAD_TEMPORADA + 0.01)))).toBe(false)
+  // A season that goes across the new year.
+  expect([dia(12, 20), dia(1, 6), dia(1, 7), dia(12, 19)].map(f => enTemporada(['12-20', '01-06'], f))).toEqual([true, true, false, false])
+})
+
+test('un disfraz de temporada no se repite mientras lo lleva otro agente', async () => {
+  const papaNoel: Agente = {
+    id: 'p1',
+    toolUseId: '',
+    descripcion: 'Envuelve los regalos',
+    tipo: 'Explore',
+    modelo: 'haiku',
+    profesion: 'christmas',
+    inicio: dia(12, 10),
+    estado: 'trabajando',
+    tokens: 0,
+    enFondo: true,
+  }
+  expect(eligeProfesion([papaNoel], dia(12, 10), suerte(0)) === 'christmas').toBe(false)
+  // Once it has finished and eight more agents have come, it can come back.
+  const otros = PROFESIONES.filter(p => !p.temporada).slice(0, 8).map((p, i): Agente => ({ ...papaNoel, id: `o${i}`, profesion: p.id, estado: 'terminado' }))
+  expect(eligeProfesion([{ ...papaNoel, estado: 'terminado' }, ...otros], dia(12, 10), suerte(0))).toBe('christmas')
 })

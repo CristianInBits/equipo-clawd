@@ -37,22 +37,38 @@ const prepara = (svg, id) => {
   return s.split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
 };
 
+// Each entry is "<id>": "<name>", or "<id>": { "nombre": "<name>", "temporada": ["MM-DD", "MM-DD"] } for a costume
+// that only comes between those two days of the year, both included.
+const MES_DIA = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const entrada = (id, valor) => {
+  if (typeof valor === 'string') return { nombre: valor };
+  const { nombre, temporada } = valor ?? {};
+  if (typeof nombre !== 'string' || !Array.isArray(temporada) || temporada.length !== 2 || !temporada.every((d) => MES_DIA.test(d))) {
+    throw new Error(`Entrada no válida en la selección: ${id}`);
+  }
+  return { nombre, temporada };
+};
+
 const profesiones = [];
 const clawds = {};
-for (const [id, nombre] of Object.entries(eleccion)) {
+for (const [id, valor] of Object.entries(eleccion)) {
+  const { nombre, temporada } = entrada(id, valor);
   const { ruta, svg } = lee(id);
   clawds[id] = prepara(svg, id);
-  if (!POSES[id]) profesiones.push({ id, nombre, propio: ruta.startsWith(propios) });
+  if (!POSES[id]) profesiones.push({ id, nombre, ...(temporada ? { temporada } : {}), propio: ruta.startsWith(propios) });
 }
+const fijas = profesiones.filter((p) => !p.temporada);
+const deTemporada = profesiones.filter((p) => p.temporada);
 
 const ts = [
   '// Generated from the chosen drawings: do not edit by hand.',
   '// Every drawing but medico and cientifico comes from clawd-pet by Abderrahim GHAZALI (MIT licence, see LICENSE-clawd-pet.txt);',
   '// their viewBox is cropped to the character and their width and height are left to the panel. medico and cientifico were drawn for this mod.',
   '',
-  'export type Profesion = { id: string; nombre: string }',
+  '// temporada: the days of the year (month-day, both included) a seasonal costume comes in; absent, it comes all year.',
+  'export type Profesion = { id: string; nombre: string; temporada?: readonly [string, string] }',
   '',
-  `export const PROFESIONES: readonly Profesion[] = ${JSON.stringify(profesiones.map(({ id, nombre }) => ({ id, nombre })), null, 2)}`,
+  `export const PROFESIONES: readonly Profesion[] = ${JSON.stringify(profesiones.map(({ id, nombre, temporada }) => ({ id, nombre, ...(temporada ? { temporada } : {}) })), null, 2)}`,
   '',
   "export const POSES = { terminado: 'celebrating', fallo: 'dizzy', parado: 'sleeping' } as const",
   '',
@@ -69,8 +85,9 @@ main{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:
 figure{margin:0;background:#fff;border:1px solid #e5e3da;border-radius:12px;padding:6px 6px 8px;text-align:center}
 img{width:88px;height:88px;display:block;margin:0 auto;image-rendering:pixelated}
 figcaption{display:flex;flex-direction:column;font-size:12px;color:#5f5e5a}figcaption b{color:#993c1d;font-size:13px}</style>
-<h1>Los Clawds del panel Equipo</h1><p>${profesiones.length} profesiones, que se reparten al azar sin repetir mientras trabajan a la vez, y tres poses para el final.</p>
-<h2>Profesiones</h2><main>${profesiones.map((p) => celda(p.id, p.nombre)).join('')}</main>
+<h1>Los Clawds del panel Equipo</h1><p>${fijas.length} profesiones, que se reparten al azar sin repetir mientras trabajan a la vez, ${deTemporada.length} de temporada, que solo salen en sus fechas, y tres poses para el final.</p>
+<h2>Profesiones</h2><main>${fijas.map((p) => celda(p.id, p.nombre)).join('')}</main>
+${deTemporada.length > 0 ? `<h2>De temporada</h2><main>${deTemporada.map((p) => celda(p.id, `${p.nombre} (${p.temporada.join(' a ')})`)).join('')}</main>` : ''}
 <h2>Al acabar</h2><main>${Object.keys(POSES).map((id) => celda(id, eleccion[id])).join('')}</main>`);
 
 // The README's drawings: the same cleaned and cropped SVGs, one file each, with a size of their own
@@ -82,6 +99,6 @@ for (const [id, svg] of Object.entries(clawds)) {
 const sobran = fs.readdirSync(salidaReadme).filter((f) => /^clawd-.+\.svg$/.test(f) && !Object.hasOwn(clawds, f.slice(6, -4)));
 
 const kb = Math.round(Buffer.byteLength(ts) / 1024);
-console.log(`profesiones: ${profesiones.length} (propias: ${profesiones.filter((p) => p.propio).map((p) => p.id).join(', ')}) | poses: ${Object.keys(POSES).length} | clawds.ts: ${kb} KB | máx. por dibujo: ${Math.max(...Object.values(clawds).map((s) => s.length))} caracteres`);
+console.log(`profesiones: ${fijas.length} (propias: ${profesiones.filter((p) => p.propio).map((p) => p.id).join(', ')}) | de temporada: ${deTemporada.map((p) => `${p.id} (${p.temporada.join(' a ')})`).join(', ') || 'ninguna'} | poses: ${Object.keys(POSES).length} | clawds.ts: ${kb} KB | máx. por dibujo: ${Math.max(...Object.values(clawds).map((s) => s.length))} caracteres`);
 console.log(`escrito: ${salidaTs}\ndibujos del README: ${salidaReadme} (${Object.keys(clawds).length})\nprevia: ${salidaHtml}`);
 if (sobran.length > 0) console.log(`sobran en ${salidaReadme}, porque ya no están en la selección (bórralos a mano si no los usa el README): ${sobran.join(', ')}`);

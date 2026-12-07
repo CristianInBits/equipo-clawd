@@ -25,6 +25,7 @@ Es un proyecto de la comunidad, sin relación con Anthropic. Clawd es la mascota
 ## ✨ Qué hace
 
 - Cada agente sale con su Clawd, su tarea, su tipo, su modelo, su esfuerzo, su tiempo y sus tokens. El mismo Clawd aparece junto a la fila del chat donde se lanzó, y los agentes de un workflow se agrupan bajo su nombre.
+- En diciembre, algún agente sale vestido de Papá Noel, y del 25 al 31 de octubre, de calabaza.
 - «STOP» para un agente que trabaja, y «STOP workflow» para un workflow entero. «🧹 terminados» quita del panel los que ya han acabado.
 - Al pie, con barras que pasan de verde a ámbar y a rojo, están tus límites de uso, los que tenga tu plan, cuánto ocupa la conversación en el contexto y cuánto le queda a la caché antes de enfriarse. Con la caché fría, el próximo mensaje vuelve a cargar toda la conversación y gasta más.
 - El panel se abre solo cuando arranca un agente. En la app de escritorio, el botón «Clawds», junto al nombre del modelo, lo abre y lo cierra.
@@ -81,10 +82,10 @@ claude plugin update equipo-clawd@equipo-clawd
 
 Después escribe `/reload-plugins` en una sesión abierta, o abre una sesión nueva.
 
-## 🎭 Las 34 profesiones
+## 🎭 Las profesiones
 
 <details>
-<summary>Ver las 34 profesiones</summary>
+<summary>Ver las 43 profesiones y las 2 de temporada</summary>
 
 <table>
   <tr>
@@ -132,6 +133,21 @@ Después escribe `/reload-plugins` en una sesión abierta, o abre una sesión nu
     <td align="center"><img src="imagenes/clawds/clawd-king.svg" width="72" alt="Clawd rey"><br>Rey</td>
     <td align="center"><img src="imagenes/clawds/clawd-medico.svg" width="72" alt="Clawd médico"><br>Médico</td>
     <td align="center"><img src="imagenes/clawds/clawd-cientifico.svg" width="72" alt="Clawd científico"><br>Científico</td>
+    <td align="center"><img src="imagenes/clawds/clawd-mail.svg" width="72" alt="Clawd cartero"><br>Cartero</td>
+    <td align="center"><img src="imagenes/clawds/clawd-shipping.svg" width="72" alt="Clawd repartidor"><br>Repartidor</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="imagenes/clawds/clawd-driving.svg" width="72" alt="Clawd conductor"><br>Conductor</td>
+    <td align="center"><img src="imagenes/clawds/clawd-reading.svg" width="72" alt="Clawd bibliotecario"><br>Bibliotecario</td>
+    <td align="center"><img src="imagenes/clawds/clawd-working-tool-calling.svg" width="72" alt="Clawd mecánico"><br>Mecánico</td>
+    <td align="center"><img src="imagenes/clawds/clawd-working-sweeping.svg" width="72" alt="Clawd barrendero"><br>Barrendero</td>
+    <td align="center"><img src="imagenes/clawds/clawd-idea.svg" width="72" alt="Clawd inventor"><br>Inventor</td>
+    <td align="center"><img src="imagenes/clawds/clawd-working-juggling.svg" width="72" alt="Clawd malabarista"><br>Malabarista</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="imagenes/clawds/clawd-working-rubber-duck.svg" width="72" alt="Clawd depurador, con un patito de goma"><br>Depurador</td>
+    <td align="center"><img src="imagenes/clawds/clawd-christmas.svg" width="72" alt="Clawd vestido de Papá Noel"><br>Papá Noel<br><sub>en diciembre</sub></td>
+    <td align="center"><img src="imagenes/clawds/clawd-halloween.svg" width="72" alt="Clawd con una calabaza en la cabeza"><br>Calabaza<br><sub>del 25 al 31 de octubre</sub></td>
   </tr>
 </table>
 

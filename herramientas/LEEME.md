@@ -7,8 +7,8 @@ Hace falta Node.js y nada más, porque los scripts no usan paquetes de npm. Est�
 ## Qué hay en esta carpeta
 
 - `genera_clawds.js`: construye `hooks/clawds.ts`, el módulo con los dibujos del mod, y los dibujos del README, a partir de los SVG elegidos.
-- `seleccion-clawd.json`: la lista de dibujos elegidos. Cada entrada es `"<id>": "<nombre>"`, donde `<id>` es el nombre del archivo `clawd-<id>.svg` sin `clawd-` ni `.svg`, y `<nombre>` es el nombre de la profesión que enseña el panel.
-- `clawd-descarga/`: los 148 SVG animados de [clawd-pet](https://github.com/abderrahimghazali/clawd-pet), de Abderrahim GHAZALI, con su licencia MIT en `LICENSE.txt`. Se descargaron el 06/11/2026 de la carpeta `public/pets/` de la rama `main` de ese repositorio. El mod usa 35 de ellos; el resto se guarda para poder elegir otros sin volver a descargarlos.
+- `seleccion-clawd.json`: la lista de dibujos elegidos. Cada entrada es `"<id>": "<nombre>"`, donde `<id>` es el nombre del archivo `clawd-<id>.svg` sin `clawd-` ni `.svg`, y `<nombre>` es el nombre de la profesión que enseña el panel. Un disfraz de temporada se escribe `"<id>": { "nombre": "<nombre>", "temporada": ["MM-DD", "MM-DD"] }`, con el primer y el último día en que sale, los dos incluidos, como mes y día: el mod solo lo elige en esas fechas, y entonces, mientras esté libre, para más o menos uno de cada seis agentes. Si el último día va antes que el primero, por ejemplo `["12-20", "01-06"]`, la temporada cruza el año nuevo.
+- `clawd-descarga/`: los 148 SVG animados de [clawd-pet](https://github.com/abderrahimghazali/clawd-pet), de Abderrahim GHAZALI, con su licencia MIT en `LICENSE.txt`. Se descargaron el 06/11/2026 de la carpeta `public/pets/` de la rama `main` de ese repositorio. Desde la versión 0.6.0, el mod usa 46 de ellos: 41 profesiones, los 2 disfraces de temporada y las 3 poses del final. El resto se guarda para poder elegir otros sin volver a descargarlos.
 - `clawd-propios/`: los dos dibujos hechos para este mod, el médico (`clawd-medico.svg`) y el científico (`clawd-cientifico.svg`), con el mismo estilo y el mismo `viewBox` que los de clawd-pet.
 - `genera_tintineo.js`: sintetiza `assets/tintineo.wav`, el sonido de cuando un agente falla o se para.
 - `genera_victoria.js`: sintetiza `assets/victoria.wav`, la fanfarria de cuando un agente termina bien.
@@ -25,11 +25,11 @@ El script recorre `seleccion-clawd.json` en orden y, para cada entrada, busca `c
 
 Escribe tres cosas:
 
-- `hooks/clawds.ts`, con la lista de profesiones, las tres poses del final y los dibujos.
+- `hooks/clawds.ts`, con la lista de profesiones, con las fechas de las de temporada, las tres poses del final y los dibujos. Cuál se pone cada agente lo decide `hooks/profesiones.ts`, que no genera el script.
 - Una copia de cada dibujo en `imagenes/clawds/`, como `clawd-<id>.svg`, para el `README.md`. Son los mismos dibujos, ya limpios y recortados, con un ancho y un alto de 96 píxeles para que también se vean al abrirlos sueltos; el `README.md` los muestra al tamaño que dice cada `<img>`. Si en esa carpeta queda el dibujo de una profesión que ya no está en la selección, el script no lo borra: lo nombra al acabar, para que lo borres a mano si el `README.md` ya no lo usa.
 - Una página de previa, `clawds-previa.html`, en la carpeta temporal del sistema, con todos los dibujos en una cuadrícula para revisarlos de un vistazo en el navegador.
 
-Al acabar imprime cuántas profesiones hay, cuáles son dibujos propios, el tamaño de `clawds.ts` y dónde ha escrito cada cosa.
+Al acabar imprime cuántas profesiones hay, cuáles son dibujos propios, cuáles son de temporada y con qué fechas, el tamaño de `clawds.ts` y dónde ha escrito cada cosa.
 
 Acepta seis argumentos opcionales, en este orden: la carpeta de los dibujos descargados, la de los dibujos propios, el archivo de selección, dónde escribir `clawds.ts`, dónde escribir la previa y en qué carpeta dejar los dibujos del README. Sirven, por ejemplo, para generar una prueba fuera del repositorio sin tocar `hooks/clawds.ts` ni `imagenes/clawds/`, en una carpeta que ya exista (en el ejemplo, `C:\temp`; la carpeta `C:\temp\clawds` la crea el script):
 
@@ -43,7 +43,7 @@ Cómo cambiar los dibujos:
 - Para añadir una profesión de clawd-pet, añade su entrada a `seleccion-clawd.json`. Para ver los 148 dibujos y elegir, se pueden abrir los SVG de `clawd-descarga/` en el navegador, que los enseña animados.
 - Para añadir un dibujo propio, guárdalo en `clawd-propios/` como `clawd-<id>.svg`, con `viewBox="-15 -25 45 45"` como los demás, y añade su entrada a la selección. Si un dibujo propio se llama igual que uno descargado, el script usa el propio. Cambia también el comentario de cabecera que escribe el script, porque nombra a `medico` y `cientifico` como los únicos dibujos que no son de clawd-pet.
 - Las tres últimas entradas de la selección, `celebrating`, `dizzy` y `sleeping`, no son profesiones sino las poses del final (terminado, fallo y parado). El script las reconoce por su `id`, y su nombre solo aparece en la previa.
-- La galería «Las 34 profesiones» del `README.md` está escrita a mano. Si cambias la selección, cambia también esa tabla y el número de su título, y la fila de Clawds del principio del `README.md` si nombra un dibujo que ya no está.
+- La galería «Las profesiones» del `README.md` está escrita a mano. Si cambias la selección, cambia también esa tabla y los números de su resumen, «Ver las 43 profesiones y las 2 de temporada», y la fila de Clawds del principio del `README.md` si nombra un dibujo que ya no está. Si cambian las fechas de un disfraz de temporada, cambia también la línea que las dice en «Qué hace».
 
 Los dibujos de clawd-pet tienen licencia MIT, que obliga a conservar su aviso de copyright: por eso el repositorio lleva `LICENSE-clawd-pet.txt` en la raíz y `clawd-descarga/LICENSE.txt` aquí. No borres ninguno de los dos.
 

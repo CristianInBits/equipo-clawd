@@ -9,6 +9,7 @@ import type { EngineInterface, Register, SessionContextUsage, SessionRateLimit }
 
 import type { Agente, Cache, Consumo, Estado, Limite } from '../types'
 import { CLAWDS, POSES, PROFESIONES } from './clawds'
+import { eligeProfesion } from './profesiones'
 
 const PANEL = 'equipo'
 const TITULO = 'Equipo'
@@ -75,17 +76,6 @@ const tokensVistos = (a: Agente, ahora: number) =>
 const dibujo = (a: Agente) => {
   const pose = a.estado === 'terminado' ? POSES.terminado : a.estado === 'fallo' ? POSES.fallo : a.estado === 'parado' ? POSES.parado : a.profesion
   return CLAWDS[pose] ?? CLAWDS[a.profesion] ?? ''
-}
-
-// Random, but no two agents working at once share a costume, and the last few are avoided too.
-const eligeProfesion = (lista: readonly Agente[]) => {
-  const ocupadas = new Set(lista.filter(a => a.estado === 'trabajando').map(a => a.profesion))
-  const recientes = new Set(lista.slice(-8).map(a => a.profesion))
-  let opciones = PROFESIONES.filter(p => !ocupadas.has(p.id) && !recientes.has(p.id))
-  if (opciones.length === 0) opciones = PROFESIONES.filter(p => !ocupadas.has(p.id))
-  if (opciones.length === 0) opciones = [...PROFESIONES]
-  // Never empty: at worst it holds every profession.
-  return opciones[Math.floor(Math.random() * opciones.length)]!.id
 }
 
 // The foot's colours, a traffic light: green, amber from half, red from 80 %. Every bar fills as its limit nears.
@@ -417,7 +407,7 @@ async function lanzaDemo($: EngineInterface) {
         tipo: d.tipo,
         modelo: d.modelo,
         esfuerzo: d.esfuerzo,
-        profesion: eligeProfesion(nueva),
+        profesion: eligeProfesion(nueva, ahora),
         inicio: ahora,
         estado: 'trabajando',
         tokens: 0,
@@ -594,7 +584,7 @@ export const register: Register = on => {
             descripcion: e.description || e.subagentType,
             tipo: e.subagentType,
             modelo: modeloCorto(r.model),
-            profesion: eligeProfesion(lista),
+            profesion: eligeProfesion(lista, ahora),
             inicio: ahora,
             estado: 'trabajando',
             tokens: 0,
