@@ -1,0 +1,52 @@
+<svg width="96" height="96" xmlns="http://www.w3.org/2000/svg" viewBox="-6 -9 27 27">
+<defs>
+<style>
+.pas-body { transform-origin: 7.5px 15px; animation: pas-bob 2s infinite ease-in-out; }
+.pas-eyes { transform-origin: 7.5px 9px; animation: pas-blink 3.8s infinite; }
+.pas-lamb { transform-origin: -3.5px 15px; animation: pas-hop 1.3s infinite ease-in-out; }
+.pas-ear { transform-origin: -5px 10px; animation: pas-ear 1.3s infinite ease-in-out; }
+@keyframes pas-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-0.4px); } }
+@keyframes pas-blink { 0%, 46%, 54%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.1); } }
+@keyframes pas-hop { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-1px); } }
+@keyframes pas-ear { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-20deg); } }
+</style>
+</defs>
+<rect x="3" y="15" width="9" height="1" fill="#000" opacity="0.5"/>
+<rect x="-5" y="15" width="4" height="1" fill="#000" opacity="0.4"/>
+<g class="pas-lamb">
+<g fill="#444441">
+<rect x="-5" y="13" width="1" height="2"/><rect x="-2" y="13" width="1" height="2"/>
+<rect x="-6" y="10" width="2" height="2"/>
+</g>
+<rect class="pas-ear" x="-5" y="9" width="1" height="1" fill="#444441"/>
+<g fill="#F1EFE8">
+<rect x="-4" y="9" width="3" height="1"/>
+<rect x="-5" y="10" width="5" height="3"/>
+</g>
+<rect x="-6" y="10" width="1" height="1" fill="#FFFFFF"/>
+</g>
+<g class="pas-body">
+<g fill="#8B5A2B">
+<rect x="15" y="2" width="1" height="13"/>
+<rect x="15" y="1" width="3" height="1"/>
+<rect x="17" y="2" width="1" height="2"/>
+</g>
+<g fill="#DE886D">
+<rect x="3" y="13" width="1" height="2"/><rect x="5" y="13" width="1" height="2"/>
+<rect x="9" y="13" width="1" height="2"/><rect x="11" y="13" width="1" height="2"/>
+<rect x="2" y="6" width="11" height="7"/>
+<rect x="0" y="9" width="2" height="2"/><rect x="13" y="9" width="2" height="2"/>
+</g>
+<g fill="#D9B38C">
+<rect x="3" y="3" width="9" height="1"/>
+<rect x="2" y="4" width="11" height="1"/>
+<rect x="1" y="5" width="1" height="4"/><rect x="13" y="5" width="1" height="4"/>
+</g>
+<rect x="2" y="5" width="11" height="1" fill="#6B4423"/>
+<rect x="2" y="11" width="11" height="2" fill="#A0784F"/>
+<rect x="2" y="11" width="11" height="1" fill="#6B4423"/>
+<g class="pas-eyes" fill="#000">
+<rect x="4" y="8" width="1" height="2"/><rect x="10" y="8" width="1" height="2"/>
+</g>
+</g>
+</svg>

@@ -1,4 +1,5 @@
-The Clawd drawings in hooks/clawds.ts, except medico and cientifico, come from
+The Clawd drawings in hooks/clawds.ts, except medico, cientifico, reno, elfo,
+arbol, pastor, lotero, uvas and rey-mago, which were drawn for this mod, come from
 clawd-pet (https://github.com/abderrahimghazali/clawd-pet), under this licence:
 
 MIT License

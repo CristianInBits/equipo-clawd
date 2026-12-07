@@ -1,0 +1,58 @@
+<svg width="96" height="96" xmlns="http://www.w3.org/2000/svg" viewBox="-6 -9 27 27">
+<defs>
+<style>
+.uvas-body { transform-origin: 7.5px 15px; animation: uvas-bob 1s infinite ease-in-out; }
+.uvas-eyes { transform-origin: 7.5px 9px; animation: uvas-blink 3s infinite; }
+.uvas-clock { transform-origin: -3px 2px; animation: uvas-ring 1s infinite; }
+.uvas-ding { animation: uvas-ding 1s infinite; }
+.uvas-grape { animation: uvas-eat 1s infinite ease-in; }
+.uvas-mouth { transform-origin: 7.5px 11.5px; animation: uvas-chew 1s infinite; }
+@keyframes uvas-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-0.4px); } }
+@keyframes uvas-blink { 0%, 46%, 54%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.1); } }
+@keyframes uvas-ring { 0%, 30%, 100% { transform: rotate(0deg); } 8% { transform: rotate(-12deg); } 16% { transform: rotate(12deg); } 24% { transform: rotate(-6deg); } }
+@keyframes uvas-ding { 0%, 25% { opacity: 1; } 35%, 100% { opacity: 0; } }
+@keyframes uvas-eat { 0% { transform: translate(0, 0); opacity: 1; } 65% { transform: translate(-8px, 2px); opacity: 1; } 70%, 100% { transform: translate(-8px, 2px); opacity: 0; } }
+@keyframes uvas-chew { 0%, 55% { transform: scaleY(0); } 65%, 85% { transform: scaleY(1); } 100% { transform: scaleY(0); } }
+</style>
+</defs>
+<rect x="3" y="15" width="9" height="1" fill="#000" opacity="0.5"/>
+<g class="uvas-clock">
+<rect x="-4" y="0" width="3" height="1" fill="#444441"/>
+<rect x="-5" y="1" width="1" height="3" fill="#444441"/>
+<rect x="-1" y="1" width="1" height="3" fill="#444441"/>
+<rect x="-4" y="4" width="3" height="1" fill="#444441"/>
+<rect x="-4" y="1" width="3" height="3" fill="#F1EFE8"/>
+<rect x="-3" y="1" width="1" height="2" fill="#000"/>
+</g>
+<g class="uvas-ding" fill="#FAC775">
+<rect x="-6" y="-1" width="1" height="1"/><rect x="0" y="-1" width="1" height="1"/><rect x="-3" y="-2" width="1" height="1"/>
+</g>
+<g class="uvas-body">
+<g fill="#DE886D">
+<rect x="3" y="13" width="1" height="2"/><rect x="5" y="13" width="1" height="2"/>
+<rect x="9" y="13" width="1" height="2"/><rect x="11" y="13" width="1" height="2"/>
+<rect x="2" y="6" width="11" height="7"/>
+<rect x="0" y="9" width="2" height="2"/><rect x="13" y="9" width="2" height="2"/>
+</g>
+<rect x="17" y="7" width="1" height="1" fill="#8B5A2B"/>
+<rect x="18" y="6" width="1" height="1" fill="#3B6D11"/>
+<g fill="#97C459">
+<rect x="15" y="8" width="1" height="1"/><rect x="17" y="8" width="1" height="1"/>
+<rect x="16" y="9" width="1" height="1"/><rect x="18" y="9" width="1" height="1"/>
+<rect x="15" y="10" width="1" height="1"/><rect x="17" y="10" width="1" height="1"/>
+<rect x="16" y="11" width="1" height="1"/>
+</g>
+<g fill="#639922">
+<rect x="16" y="8" width="1" height="1"/><rect x="18" y="8" width="1" height="1"/>
+<rect x="15" y="9" width="1" height="1"/><rect x="17" y="9" width="1" height="1"/>
+<rect x="16" y="10" width="1" height="1"/>
+<rect x="17" y="11" width="1" height="1"/>
+<rect x="16" y="12" width="1" height="1"/>
+</g>
+<rect class="uvas-grape" x="15" y="9" width="1" height="1" fill="#97C459"/>
+<rect class="uvas-mouth" x="7" y="11" width="1" height="1" fill="#444441"/>
+<g class="uvas-eyes" fill="#000">
+<rect x="4" y="8" width="1" height="2"/><rect x="10" y="8" width="1" height="2"/>
+</g>
+</g>
+</svg>

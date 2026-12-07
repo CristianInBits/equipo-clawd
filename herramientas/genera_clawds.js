@@ -37,38 +37,58 @@ const prepara = (svg, id) => {
   return s.split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
 };
 
-// Each entry is "<id>": "<name>", or "<id>": { "nombre": "<name>", "temporada": ["MM-DD", "MM-DD"] } for a costume
-// that only comes between those two days of the year, both included.
-const MES_DIA = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+// Each entry is "<id>": "<name>" for an everyday profession, or "<id>": { "nombre": "<name>", "evento": "<event>" } for a
+// costume of an event. "$evento" is no drawing: { "activo": "<event>", "hasta": "YYYY-MM-DD" } names the event in force and
+// its last day, and null, or leaving it out, means no event.
+const CLAVE_EVENTO = '$evento';
+const FECHA = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const NOMBRE_EVENTO = /^[a-z0-9-]+$/;
 const entrada = (id, valor) => {
   if (typeof valor === 'string') return { nombre: valor };
-  const { nombre, temporada } = valor ?? {};
-  if (typeof nombre !== 'string' || !Array.isArray(temporada) || temporada.length !== 2 || !temporada.every((d) => MES_DIA.test(d))) {
+  const { nombre, evento } = valor ?? {};
+  if (typeof nombre !== 'string' || typeof evento !== 'string' || !NOMBRE_EVENTO.test(evento)) {
     throw new Error(`Entrada no válida en la selección: ${id}`);
   }
-  return { nombre, temporada };
+  return { nombre, evento };
 };
 
 const profesiones = [];
 const clawds = {};
 for (const [id, valor] of Object.entries(eleccion)) {
-  const { nombre, temporada } = entrada(id, valor);
+  if (id === CLAVE_EVENTO) continue;
+  const { nombre, evento } = entrada(id, valor);
   const { ruta, svg } = lee(id);
   clawds[id] = prepara(svg, id);
-  if (!POSES[id]) profesiones.push({ id, nombre, ...(temporada ? { temporada } : {}), propio: ruta.startsWith(propios) });
+  if (!POSES[id]) profesiones.push({ id, nombre, ...(evento ? { evento } : {}), propio: ruta.startsWith(propios) });
 }
-const fijas = profesiones.filter((p) => !p.temporada);
-const deTemporada = profesiones.filter((p) => p.temporada);
+const fijas = profesiones.filter((p) => !p.evento);
+const eventos = [...new Set(profesiones.filter((p) => p.evento).map((p) => p.evento))];
+const activo = eleccion[CLAVE_EVENTO] ?? null;
+if (activo !== null) {
+  if (typeof activo !== 'object' || typeof activo.activo !== 'string' || typeof activo.hasta !== 'string' || !FECHA.test(activo.hasta)) {
+    throw new Error(`El evento activo (${CLAVE_EVENTO}) tiene que ser { "activo": "<evento>", "hasta": "AAAA-MM-DD" }`);
+  }
+  if (!eventos.includes(activo.activo)) throw new Error(`El evento activo, ${activo.activo}, no tiene ningún disfraz en la selección`);
+}
+// The drawings made for this mod, named in the header of clawds.ts: «a, b and c».
+const ids = profesiones.filter((p) => p.propio).map((p) => p.id);
+const propiosEnFrase = ids.length > 1 ? `${ids.slice(0, -1).join(', ')} and ${ids[ids.length - 1]}` : ids.join('');
 
 const ts = [
   '// Generated from the chosen drawings: do not edit by hand.',
-  '// Every drawing but medico and cientifico comes from clawd-pet by Abderrahim GHAZALI (MIT licence, see LICENSE-clawd-pet.txt);',
-  '// their viewBox is cropped to the character and their width and height are left to the panel. medico and cientifico were drawn for this mod.',
+  `// Every drawing but ${propiosEnFrase} comes from clawd-pet by Abderrahim GHAZALI (MIT licence, see LICENSE-clawd-pet.txt);`,
+  `// their viewBox is cropped to the character and their width and height are left to the panel. ${propiosEnFrase} were drawn for this mod.`,
   '',
-  '// temporada: the days of the year (month-day, both included) a seasonal costume comes in; absent, it comes all year.',
-  'export type Profesion = { id: string; nombre: string; temporada?: readonly [string, string] }',
+  '// evento: the event a costume belongs to; absent, an everyday profession.',
+  'export type Profesion = { id: string; nombre: string; evento?: string }',
   '',
-  `export const PROFESIONES: readonly Profesion[] = ${JSON.stringify(profesiones.map(({ id, nombre, temporada }) => ({ id, nombre, ...(temporada ? { temporada } : {}) })), null, 2)}`,
+  `export const PROFESIONES: readonly Profesion[] = ${JSON.stringify(profesiones.map(({ id, nombre, evento }) => ({ id, nombre, ...(evento ? { evento } : {}) })), null, 2)}`,
+  '',
+  "// The event in force, chosen by hand for each version: while it lasts every agent wears one of its costumes, and from the day",
+  "// after hasta (YYYY-MM-DD, in the computer's own time) the everyday professions come back on their own. undefined: no event.",
+  'export type Evento = { activo: string; hasta: string }',
+  '',
+  `export const EVENTO: Evento | undefined = ${activo === null ? 'undefined' : JSON.stringify({ activo: activo.activo, hasta: activo.hasta })}`,
   '',
   "export const POSES = { terminado: 'celebrating', fallo: 'dizzy', parado: 'sleeping' } as const",
   '',
@@ -85,9 +105,9 @@ main{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:
 figure{margin:0;background:#fff;border:1px solid #e5e3da;border-radius:12px;padding:6px 6px 8px;text-align:center}
 img{width:88px;height:88px;display:block;margin:0 auto;image-rendering:pixelated}
 figcaption{display:flex;flex-direction:column;font-size:12px;color:#5f5e5a}figcaption b{color:#993c1d;font-size:13px}</style>
-<h1>Los Clawds del panel Equipo</h1><p>${fijas.length} profesiones, que se reparten al azar sin repetir mientras trabajan a la vez, ${deTemporada.length} de temporada, que solo salen en sus fechas, y tres poses para el final.</p>
+<h1>Los Clawds del panel Equipo</h1><p>${fijas.length} profesiones, que se reparten al azar sin repetir mientras trabajan a la vez, los disfraces de ${eventos.length} eventos y tres poses para el final. ${activo ? `Evento activo: ${activo.activo}, hasta el ${activo.hasta}; mientras dure, todos los agentes salen con sus disfraces.` : 'No hay ningún evento activo.'}</p>
 <h2>Profesiones</h2><main>${fijas.map((p) => celda(p.id, p.nombre)).join('')}</main>
-${deTemporada.length > 0 ? `<h2>De temporada</h2><main>${deTemporada.map((p) => celda(p.id, `${p.nombre} (${p.temporada.join(' a ')})`)).join('')}</main>` : ''}
+${eventos.map((e) => `<h2>Evento ${e}${activo?.activo === e ? `, activo hasta el ${activo.hasta}` : ''}</h2><main>${profesiones.filter((p) => p.evento === e).map((p) => celda(p.id, p.nombre)).join('')}</main>`).join('\n')}
 <h2>Al acabar</h2><main>${Object.keys(POSES).map((id) => celda(id, eleccion[id])).join('')}</main>`);
 
 // The README's drawings: the same cleaned and cropped SVGs, one file each, with a size of their own
@@ -99,6 +119,6 @@ for (const [id, svg] of Object.entries(clawds)) {
 const sobran = fs.readdirSync(salidaReadme).filter((f) => /^clawd-.+\.svg$/.test(f) && !Object.hasOwn(clawds, f.slice(6, -4)));
 
 const kb = Math.round(Buffer.byteLength(ts) / 1024);
-console.log(`profesiones: ${fijas.length} (propias: ${profesiones.filter((p) => p.propio).map((p) => p.id).join(', ')}) | de temporada: ${deTemporada.map((p) => `${p.id} (${p.temporada.join(' a ')})`).join(', ') || 'ninguna'} | poses: ${Object.keys(POSES).length} | clawds.ts: ${kb} KB | máx. por dibujo: ${Math.max(...Object.values(clawds).map((s) => s.length))} caracteres`);
+console.log(`profesiones: ${fijas.length} (propias: ${profesiones.filter((p) => p.propio).map((p) => p.id).join(', ')}) | eventos: ${eventos.map((e) => `${e} (${profesiones.filter((p) => p.evento === e).length})`).join(', ') || 'ninguno'} | activo: ${activo ? `${activo.activo} hasta el ${activo.hasta}` : 'ninguno'} | poses: ${Object.keys(POSES).length} | clawds.ts: ${kb} KB | máx. por dibujo: ${Math.max(...Object.values(clawds).map((s) => s.length))} caracteres`);
 console.log(`escrito: ${salidaTs}\ndibujos del README: ${salidaReadme} (${Object.keys(clawds).length})\nprevia: ${salidaHtml}`);
 if (sobran.length > 0) console.log(`sobran en ${salidaReadme}, porque ya no están en la selección (bórralos a mano si no los usa el README): ${sobran.join(', ')}`);

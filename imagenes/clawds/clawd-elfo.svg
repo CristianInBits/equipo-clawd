@@ -1,0 +1,49 @@
+<svg width="96" height="96" xmlns="http://www.w3.org/2000/svg" viewBox="-6 -9 27 27">
+<defs>
+<style>
+.elfo-body { transform-origin: 7.5px 15px; animation: elfo-bob 1.5s infinite ease-in-out; }
+.elfo-eyes { transform-origin: 7.5px 9px; animation: elfo-blink 3.1s infinite; }
+.elfo-tip { transform-origin: 11px 1px; animation: elfo-sway 1.5s infinite ease-in-out; }
+.elfo-bell { transform-origin: 13.5px 2px; animation: elfo-ring 0.5s infinite alternate ease-in-out; }
+.elfo-shine { animation: elfo-shine 1s infinite; }
+@keyframes elfo-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-0.5px); } }
+@keyframes elfo-blink { 0%, 46%, 54%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.1); } }
+@keyframes elfo-sway { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(6deg); } }
+@keyframes elfo-ring { 0% { transform: rotate(-14deg); } 100% { transform: rotate(14deg); } }
+@keyframes elfo-shine { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+</style>
+</defs>
+<rect x="3" y="15" width="9" height="1" fill="#000" opacity="0.5"/>
+<g class="elfo-body">
+<g fill="#DE886D">
+<rect x="3" y="13" width="1" height="2"/><rect x="5" y="13" width="1" height="2"/>
+<rect x="9" y="13" width="1" height="2"/><rect x="11" y="13" width="1" height="2"/>
+<rect x="2" y="6" width="11" height="7"/>
+<rect x="1" y="6" width="1" height="2"/><rect x="0" y="5" width="1" height="2"/>
+<rect x="13" y="6" width="1" height="2"/><rect x="14" y="5" width="1" height="2"/>
+</g>
+<g fill="#2F8F3E">
+<rect x="3" y="4" width="9" height="1"/>
+<rect x="4" y="3" width="7" height="1"/>
+<rect x="6" y="2" width="5" height="1"/>
+<rect x="2" y="12" width="11" height="1"/>
+<rect x="0" y="9" width="2" height="2"/><rect x="13" y="9" width="2" height="2"/>
+</g>
+<rect x="5" y="3" width="2" height="1" fill="#4FB35E"/>
+<g class="elfo-tip">
+<rect x="8" y="1" width="4" height="1" fill="#2F8F3E"/>
+<rect x="10" y="0" width="3" height="1" fill="#2F8F3E"/>
+<rect x="12" y="1" width="2" height="1" fill="#2F8F3E"/>
+<g class="elfo-bell">
+<rect x="13" y="2" width="2" height="2" fill="#EF9F27"/>
+<rect class="elfo-shine" x="13" y="2" width="1" height="1" fill="#FFF3C4"/>
+</g>
+</g>
+<rect x="2" y="5" width="11" height="1" fill="#CC0000"/>
+<rect x="2" y="11" width="11" height="1" fill="#444441"/>
+<rect x="7" y="11" width="1" height="1" fill="#FAC775"/>
+<g class="elfo-eyes" fill="#000">
+<rect x="4" y="8" width="1" height="2"/><rect x="10" y="8" width="1" height="2"/>
+</g>
+</g>
+</svg>

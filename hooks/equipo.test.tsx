@@ -3,7 +3,7 @@ import { expect, mock, test } from 'claude-code/testing'
 
 import type { Agente } from '../types'
 import { PROFESIONES } from './clawds'
-import { eligeProfesion, enTemporada, PROBABILIDAD_TEMPORADA } from './profesiones'
+import { eligeProfesion, eventoEnVigor } from './profesiones'
 
 const PANEL = {
   plugin: 'equipo-clawd',
@@ -551,28 +551,29 @@ test('los botones de arriba empiezan a la izquierda, como los Clawds, y la escob
   await ui.unmount()
 })
 
-// A day of 2026 at noon, in the computer's own time, and a luck that always draws the same number.
-const dia = (mes: number, d: number) => new Date(2026, mes - 1, d, 12, 0).getTime()
+// A day at noon, in the computer's own time, and a luck that always draws the same number.
+const dia = (anio: number, mes: number, d: number) => new Date(anio, mes - 1, d, 12, 0).getTime()
 const suerte = (n: number) => () => n
-const DE_TEMPORADA = ['christmas', 'halloween']
+const NAVIDAD = { activo: 'navidad', hasta: '2027-01-06' }
+const DE_NAVIDAD = PROFESIONES.filter(p => p.evento === 'navidad').map(p => p.id)
+const DE_SIEMPRE = PROFESIONES.filter(p => !p.evento).map(p => p.id)
+const SUERTES = [0, 0.1, 0.3, 0.5, 0.7, 0.99]
 
-test('Papá Noel solo sale en diciembre, y la calabaza, del 25 al 31 de octubre', async () => {
-  // With the luckiest draw, a seasonal costume in force wins, from its first day to its last.
-  expect(eligeProfesion([], dia(12, 1), suerte(0))).toBe('christmas')
-  expect(eligeProfesion([], dia(12, 31), suerte(0))).toBe('christmas')
-  expect(eligeProfesion([], dia(10, 25), suerte(0))).toBe('halloween')
-  expect(eligeProfesion([], dia(10, 31), suerte(0))).toBe('halloween')
-  // Out of season they never come, whatever the luck.
-  for (const fecha of [dia(11, 30), dia(1, 1), dia(10, 24), dia(11, 1), dia(6, 15)]) {
-    for (const n of [0, 0.1, 0.5, 0.99]) expect(DE_TEMPORADA.includes(eligeProfesion([], fecha, suerte(n)))).toBe(false)
+test('mientras dura la Navidad todos los agentes salen con uno de sus once disfraces, y al día siguiente vuelven solas las profesiones de siempre', async () => {
+  expect(DE_NAVIDAD).toEqual(['christmas', 'reno', 'elfo', 'arbol', 'gift', 'snow', 'pastor', 'lotero', 'new-year', 'uvas', 'rey-mago'])
+  // Until the event's last day, both included, whatever the luck.
+  for (const d of [dia(2026, 12, 7), dia(2026, 12, 24), dia(2027, 1, 6)]) {
+    for (const n of SUERTES) expect(DE_NAVIDAD.includes(eligeProfesion([], d, suerte(n), NAVIDAD))).toBe(true)
   }
-  // In season, past its one-in-six chance, an agent gets one of the year's costumes.
-  expect(DE_TEMPORADA.includes(eligeProfesion([], dia(12, 10), suerte(PROBABILIDAD_TEMPORADA + 0.01)))).toBe(false)
-  // A season that goes across the new year.
-  expect([dia(12, 20), dia(1, 6), dia(1, 7), dia(12, 19)].map(f => enTemporada(['12-20', '01-06'], f))).toEqual([true, true, false, false])
+  // The last day lasts to its end; from the next one the everyday professions come back, even if nobody updated the mod.
+  expect(eventoEnVigor(NAVIDAD, dia(2027, 1, 6) + 11 * 60 * 60 * 1000)).toBe('navidad')
+  expect(eventoEnVigor(NAVIDAD, dia(2027, 1, 7) - 12 * 60 * 60 * 1000)).toBe(undefined)
+  for (const n of SUERTES) expect(DE_SIEMPRE.includes(eligeProfesion([], dia(2027, 1, 7), suerte(n), NAVIDAD))).toBe(true)
+  // With no event, only the everyday professions: the pumpkin waits for its event, even on Halloween.
+  for (const n of SUERTES) expect(DE_SIEMPRE.includes(eligeProfesion([], dia(2026, 10, 31), suerte(n), null))).toBe(true)
 })
 
-test('un disfraz de temporada no se repite mientras lo lleva otro agente', async () => {
+test('un disfraz de evento no se repite mientras lo lleva otro agente', async () => {
   const papaNoel: Agente = {
     id: 'p1',
     toolUseId: '',
@@ -580,13 +581,13 @@ test('un disfraz de temporada no se repite mientras lo lleva otro agente', async
     tipo: 'Explore',
     modelo: 'haiku',
     profesion: 'christmas',
-    inicio: dia(12, 10),
+    inicio: dia(2026, 12, 10),
     estado: 'trabajando',
     tokens: 0,
     enFondo: true,
   }
-  expect(eligeProfesion([papaNoel], dia(12, 10), suerte(0)) === 'christmas').toBe(false)
+  expect(eligeProfesion([papaNoel], dia(2026, 12, 10), suerte(0), NAVIDAD)).toBe('reno')
   // Once it has finished and eight more agents have come, it can come back.
-  const otros = PROFESIONES.filter(p => !p.temporada).slice(0, 8).map((p, i): Agente => ({ ...papaNoel, id: `o${i}`, profesion: p.id, estado: 'terminado' }))
-  expect(eligeProfesion([{ ...papaNoel, estado: 'terminado' }, ...otros], dia(12, 10), suerte(0))).toBe('christmas')
+  const otros = DE_NAVIDAD.slice(1, 9).map((profesion, i): Agente => ({ ...papaNoel, id: `o${i}`, profesion, estado: 'terminado' }))
+  expect(eligeProfesion([{ ...papaNoel, estado: 'terminado' }, ...otros], dia(2026, 12, 10), suerte(0), NAVIDAD)).toBe('christmas')
 })

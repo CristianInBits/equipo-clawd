@@ -25,7 +25,7 @@ Es un proyecto de la comunidad, sin relación con Anthropic. Clawd es la mascota
 ## ✨ Qué hace
 
 - Cada agente sale con su Clawd, su tarea, su tipo, su modelo, su esfuerzo, su tiempo y sus tokens. El mismo Clawd aparece junto a la fila del chat donde se lanzó, y los agentes de un workflow se agrupan bajo su nombre.
-- En diciembre, algún agente sale vestido de Papá Noel, y del 25 al 31 de octubre, de calabaza.
+- 🎄 Durante un evento, todos los agentes salen con sus disfraces. Ahora es Navidad, hasta el 6 de enero de 2027, con once disfraces: Papá Noel, reno, elfo, árbol, regalo, nieve, pastor, lotero, Nochevieja, uvas y Rey Mago. Al día siguiente vuelven solas las profesiones de siempre, aunque no actualices el mod.
 - «STOP» para un agente que trabaja, y «STOP workflow» para un workflow entero. «🧹 terminados» quita del panel los que ya han acabado.
 - Al pie, con barras que pasan de verde a ámbar y a rojo, están tus límites de uso, los que tenga tu plan, cuánto ocupa la conversación en el contexto y cuánto le queda a la caché antes de enfriarse. Con la caché fría, el próximo mensaje vuelve a cargar toda la conversación y gasta más.
 - El panel se abre solo cuando arranca un agente. En la app de escritorio, el botón «Clawds», junto al nombre del modelo, lo abre y lo cierra.
@@ -85,7 +85,7 @@ Después escribe `/reload-plugins` en una sesión abierta, o abre una sesión nu
 ## 🎭 Las profesiones
 
 <details>
-<summary>Ver las 43 profesiones y las 2 de temporada</summary>
+<summary>Ver las 43 profesiones y los disfraces de los eventos</summary>
 
 <table>
   <tr>
@@ -146,15 +146,41 @@ Después escribe `/reload-plugins` en una sesión abierta, o abre una sesión nu
   </tr>
   <tr>
     <td align="center"><img src="imagenes/clawds/clawd-working-rubber-duck.svg" width="72" alt="Clawd depurador, con un patito de goma"><br>Depurador</td>
-    <td align="center"><img src="imagenes/clawds/clawd-christmas.svg" width="72" alt="Clawd vestido de Papá Noel"><br>Papá Noel<br><sub>en diciembre</sub></td>
-    <td align="center"><img src="imagenes/clawds/clawd-halloween.svg" width="72" alt="Clawd con una calabaza en la cabeza"><br>Calabaza<br><sub>del 25 al 31 de octubre</sub></td>
+  </tr>
+</table>
+
+<p><b>🎄 Navidad</b>, el evento de ahora, hasta el 6 de enero de 2027</p>
+
+<table>
+  <tr>
+    <td align="center"><img src="imagenes/clawds/clawd-christmas.svg" width="72" alt="Clawd vestido de Papá Noel"><br>Papá Noel</td>
+    <td align="center"><img src="imagenes/clawds/clawd-reno.svg" width="72" alt="Clawd vestido de reno, con cornamenta y la nariz roja"><br>Reno</td>
+    <td align="center"><img src="imagenes/clawds/clawd-elfo.svg" width="72" alt="Clawd vestido de elfo, con gorro verde y cascabel"><br>Elfo</td>
+    <td align="center"><img src="imagenes/clawds/clawd-arbol.svg" width="72" alt="Clawd junto a un árbol de Navidad con luces"><br>Árbol</td>
+    <td align="center"><img src="imagenes/clawds/clawd-gift.svg" width="72" alt="Clawd con un regalo"><br>Regalo</td>
+    <td align="center"><img src="imagenes/clawds/clawd-snow.svg" width="72" alt="Clawd con gorro y bufanda en la nieve"><br>Nieve</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="imagenes/clawds/clawd-pastor.svg" width="72" alt="Clawd vestido de pastor, con cayado y un corderito"><br>Pastor</td>
+    <td align="center"><img src="imagenes/clawds/clawd-lotero.svg" width="72" alt="Clawd cantando la lotería, con el bombo y una bola"><br>Lotero</td>
+    <td align="center"><img src="imagenes/clawds/clawd-new-year.svg" width="72" alt="Clawd con gorro de fiesta y confeti"><br>Nochevieja</td>
+    <td align="center"><img src="imagenes/clawds/clawd-uvas.svg" width="72" alt="Clawd con las uvas y un reloj que da las doce"><br>Uvas</td>
+    <td align="center"><img src="imagenes/clawds/clawd-rey-mago.svg" width="72" alt="Clawd vestido de Rey Mago, con turbante y un cofre"><br>Rey Mago</td>
+  </tr>
+</table>
+
+<p><b>🎃 Halloween</b>, para otro año</p>
+
+<table>
+  <tr>
+    <td align="center"><img src="imagenes/clawds/clawd-halloween.svg" width="72" alt="Clawd con una calabaza en la cabeza"><br>Calabaza</td>
   </tr>
 </table>
 
 </details>
 
-Los dibujos son de [clawd-pet](https://github.com/abderrahimghazali/clawd-pet), de Abderrahim GHAZALI, con licencia MIT (`LICENSE-clawd-pet.txt`), salvo el médico y el científico, que se dibujaron para este mod.
+Los dibujos son de [clawd-pet](https://github.com/abderrahimghazali/clawd-pet), de Abderrahim GHAZALI, con licencia MIT (`LICENSE-clawd-pet.txt`), salvo el médico, el científico y siete de los navideños (reno, elfo, árbol, pastor, lotero, uvas y Rey Mago), que se dibujaron para este mod.
 
 ## 📄 Licencia
 
-El código, los sonidos y los dibujos del médico y del científico tienen licencia MIT: ver `LICENSE`.
+El código, los sonidos y los dibujos hechos para este mod tienen licencia MIT: ver `LICENSE`.
