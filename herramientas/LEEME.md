@@ -60,10 +60,10 @@ node herramientas/genera_tintineo.js
 node herramientas/genera_victoria.js
 ```
 
-Sin argumentos escriben `assets/tintineo.wav` y `assets/victoria.wav`; con un argumento, escriben en esa ruta, lo que sirve para escuchar una prueba antes de sustituir el sonido del mod. Los dos sonidos se sintetizan desde cero, sin ningún archivo de terceros, como WAV PCM de 16 bits, mono y a 44 100 Hz.
+Sin argumentos escriben `assets/tintineo.wav` y `assets/victoria.wav`; con un argumento, escriben en esa ruta, lo que sirve para escuchar una prueba antes de sustituir el sonido del mod. Los dos sonidos se sintetizan desde cero, sin ningún archivo de terceros, como WAV PCM de 16 bits, mono y a 44 100 Hz. Desde la versión 0.7.2, los dos llevan un segundo de silencio delante (`ENTRADA`) y un cuarto de segundo detrás (`SALIDA`): muchos monitores y altavoces Bluetooth apagan el audio cuando no suena nada y, al despertar, se comían el principio del sonido.
 
-- El tintineo son dos notas de campanilla, mi6 (1318,51 Hz) y si6 (1975,53 Hz), separadas por 85 milisegundos, en medio segundo en total. Para cambiarlo, se tocan la lista `notas` (inicio, frecuencia, volumen y `tau`, que es lo rápido que se apaga cada nota) y `DURACION`.
-- La fanfarria son cuatro notas con timbre de metal: sol4, do5 y mi5, de una décima de segundo cada una, y un sol5 sostenido de 0,42 segundos con vibrato, en unos 0,87 segundos en total. Para cambiarla, se tocan la lista `notas` (frecuencia, duración y si lleva vibrato) y `HUECO`, el silencio entre notas.
+- El tintineo son dos notas de campanilla, mi6 (1318,51 Hz) y si6 (1975,53 Hz), separadas por 85 milisegundos, que se apagan en 0,9 segundos. Para cambiarlo, se tocan la lista `notas` (inicio, frecuencia, volumen y `tau`, que es lo rápido que se apaga cada nota) y `DURACION`.
+- La fanfarria son cuatro notas con timbre de metal: sol4, do5 y mi5, de una décima de segundo cada una, y un sol5 sostenido de 0,42 segundos con vibrato, en unos 0,87 segundos en total, sin contar el silencio. Para cambiarla, se tocan la lista `notas` (frecuencia, duración y si lleva vibrato) y `HUECO`, el silencio entre notas.
 
 Para escuchar una prueba en Windows con el mismo reproductor que usa el mod, en PowerShell:
 

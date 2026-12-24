@@ -13,6 +13,10 @@ const notas = [
   { f: 783.99, dura: 0.42, vibrato: true },
 ];
 const HUECO = 0.018;
+// Silence around the sound: many monitors and Bluetooth speakers switch their audio off while nothing plays and take a
+// moment to wake, which swallowed the start; the one at the end keeps the last note from being cut as the player closes.
+const ENTRADA = 1;
+const SALIDA = 0.25;
 const total = notas.reduce((s, n) => s + n.dura + HUECO, 0) + 0.08;
 const n = Math.round(TASA * total);
 const muestras = new Float64Array(n);
@@ -46,8 +50,9 @@ for (let i = 0; i < 300; i++) muestras[n - 1 - i] *= i / 300;
 let pico = 0;
 for (const v of muestras) pico = Math.max(pico, Math.abs(v));
 const escala = 0.85 / pico;
-const datos = Buffer.alloc(n * 2);
-for (let i = 0; i < n; i++) datos.writeInt16LE(Math.round(Math.max(-1, Math.min(1, muestras[i] * escala)) * 32767), i * 2);
+const antes = Math.round(TASA * ENTRADA);
+const datos = Buffer.alloc((antes + n + Math.round(TASA * SALIDA)) * 2);
+for (let i = 0; i < n; i++) datos.writeInt16LE(Math.round(Math.max(-1, Math.min(1, muestras[i] * escala)) * 32767), (antes + i) * 2);
 
 const cabecera = Buffer.alloc(44);
 cabecera.write('RIFF', 0); cabecera.writeUInt32LE(36 + datos.length, 4); cabecera.write('WAVE', 8);
@@ -55,4 +60,4 @@ cabecera.write('fmt ', 12); cabecera.writeUInt32LE(16, 16); cabecera.writeUInt16
 cabecera.writeUInt32LE(TASA, 24); cabecera.writeUInt32LE(TASA * 2, 28); cabecera.writeUInt16LE(2, 32); cabecera.writeUInt16LE(16, 34);
 cabecera.write('data', 36); cabecera.writeUInt32LE(datos.length, 40);
 fs.writeFileSync(salida, Buffer.concat([cabecera, datos]));
-console.log(`victoria: ${total.toFixed(2)} s, ${Math.round((44 + datos.length) / 1024)} KB -> ${salida}`);
+console.log(`victoria: ${total.toFixed(2)} s y ${ENTRADA + SALIDA} s de silencio, ${Math.round((44 + datos.length) / 1024)} KB -> ${salida}`);

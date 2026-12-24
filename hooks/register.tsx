@@ -336,7 +336,8 @@ async function suena($: EngineInterface, cual: 'victoria' | 'tintineo') {
       const ruta = `${$.plugin.root}/assets/${cual}.wav`.split('/').join('\\')
       await $.process.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', '(New-Object Media.SoundPlayer $env:EQUIPO_CLAWD_SONIDO).PlaySync()'], {
         env: { EQUIPO_CLAWD_SONIDO: ruta },
-        timeoutMs: 8000,
+        // PowerShell may take several seconds to start on a busy computer, and running out of time cuts the sound short.
+        timeoutMs: 30_000,
       })
     } else {
       await $.audio.play({ asset: `assets/${cual}.wav` })

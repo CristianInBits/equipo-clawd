@@ -273,7 +273,7 @@ test('en Windows, la ruta del sonido va en una variable de entorno y no dentro d
   almacen(on)
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('ui.toast', () => ({ value: undefined }))
-  const llamadas: { argv: readonly string[]; init?: { env?: Record<string, string> } }[] = []
+  const llamadas: { argv: readonly string[]; init?: { env?: Record<string, string>; timeoutMs?: number } }[] = []
   on('process.run', (_$, e) => {
     llamadas.push(e)
     return { value: { exitCode: 0, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
@@ -290,6 +290,8 @@ test('en Windows, la ruta del sonido va en una variable de entorno y no dentro d
   expect(llamada?.argv[0]).toBe('powershell.exe')
   expect(llamada?.argv[4]).toBe('(New-Object Media.SoundPlayer $env:EQUIPO_CLAWD_SONIDO).PlaySync()')
   expect(llamada?.init?.env?.EQUIPO_CLAWD_SONIDO ?? '').toMatch(/\\assets\\victoria\.wav$/)
+  // Time for a slow start of PowerShell, seen to take six seconds, and for the whole sound after it.
+  expect(llamada?.init?.timeoutMs).toBe(30_000)
 })
 
 test('sin agentes, el panel lo dice, y el pie espera a la primera respuesta', async ($, on) => {

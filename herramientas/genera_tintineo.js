@@ -6,7 +6,11 @@ const path = require('path');
 
 const salida = path.resolve(process.argv[2] || path.join(__dirname, '..', 'assets', 'tintineo.wav'));
 const TASA = 44100;
-const DURACION = 0.5;
+const DURACION = 0.9;
+// Silence around the sound: many monitors and Bluetooth speakers switch their audio off while nothing plays and take a
+// moment to wake, which swallowed the start; the one at the end keeps the last note from being cut as the player closes.
+const ENTRADA = 1;
+const SALIDA = 0.25;
 const n = Math.round(TASA * DURACION);
 const muestras = new Float64Array(n);
 
@@ -30,8 +34,9 @@ for (let i = 0; i < 400; i++) muestras[n - 1 - i] *= i / 400;
 
 const pico = Math.max(...muestras.map(Math.abs));
 const escala = pico > 0.9 ? 0.9 / pico : 1;
-const datos = Buffer.alloc(n * 2);
-for (let i = 0; i < n; i++) datos.writeInt16LE(Math.round(Math.max(-1, Math.min(1, muestras[i] * escala)) * 32767), i * 2);
+const antes = Math.round(TASA * ENTRADA);
+const datos = Buffer.alloc((antes + n + Math.round(TASA * SALIDA)) * 2);
+for (let i = 0; i < n; i++) datos.writeInt16LE(Math.round(Math.max(-1, Math.min(1, muestras[i] * escala)) * 32767), (antes + i) * 2);
 
 const cabecera = Buffer.alloc(44);
 cabecera.write('RIFF', 0); cabecera.writeUInt32LE(36 + datos.length, 4); cabecera.write('WAVE', 8);
@@ -39,4 +44,4 @@ cabecera.write('fmt ', 12); cabecera.writeUInt32LE(16, 16); cabecera.writeUInt16
 cabecera.writeUInt32LE(TASA, 24); cabecera.writeUInt32LE(TASA * 2, 28); cabecera.writeUInt16LE(2, 32); cabecera.writeUInt16LE(16, 34);
 cabecera.write('data', 36); cabecera.writeUInt32LE(datos.length, 40);
 fs.writeFileSync(salida, Buffer.concat([cabecera, datos]));
-console.log(`tintineo: ${DURACION} s, ${Math.round((44 + datos.length) / 1024)} KB, pico ${(pico * escala).toFixed(2)} -> ${salida}`);
+console.log(`tintineo: ${DURACION} s y ${ENTRADA + SALIDA} s de silencio, ${Math.round((44 + datos.length) / 1024)} KB, pico ${(pico * escala).toFixed(2)} -> ${salida}`);
