@@ -35,7 +35,14 @@ export type Consumo = {
 }
 
 // The main conversation's prompt cache: when its last request that got an answer went out, and whether a turn of it is running.
-export type Cache = { ultimaPeticion?: number; enUso: boolean }
+export type Cache = {
+  ultimaPeticion?: number
+  enUso: boolean
+  // What the engine says of it; absent on a Claude Code that does not, and before the first answer. When it goes cold, in
+  // milliseconds since the epoch (absent once cold), how long it lives after a request, in milliseconds, and the tokens
+  // to load again once cold.
+  real?: { caduca?: number; dura: number; recarga?: number }
+}
 
 // Which form the panel draws while the surface seats it whole: complete, or the glance it draws as a widget.
 export type Vista = 'completa' | 'resumen'

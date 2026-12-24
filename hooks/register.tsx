@@ -5,7 +5,7 @@
 // Minimized to a widget in the desktop app, or after /equipo resumen, it draws a glance instead: the Clawds at work,
 // how many and the longest time, or, with nobody at work, the usage windows.
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register, SessionContextUsage, SessionRateLimit } from 'claude-code'
+import type { EngineInterface, Register, SessionContextUsage, SessionPromptCache, SessionRateLimit } from 'claude-code'
 
 import type { Agente, Cache, Consumo, Estado, Limite } from '../types'
 import { CLAWDS, POSES, PROFESIONES } from './clawds'
@@ -31,11 +31,13 @@ const CLAVE_SONIDO = 'sonido'
 const vista = atom({ plugin: 'equipo-clawd', key: 'vista' } as const, 'completa')
 // The panel's foot: what the engine measured last (usage windows and context window), and the main
 // conversation's prompt cache (when its last answered request went out, and whether a turn of it runs).
-// Consumo's fields leidos and recordados came later, both optional, so what the tag consumo-1 stored still fits.
+// Consumo's fields leidos and recordados came later, and so did Cache's real, all optional, so what the tags consumo-1 and
+// cache-1 stored still fits.
 const consumo = atom({ plugin: 'equipo-clawd', key: 'consumo' } as const, { limites: [] }, { shape: 'consumo-1' })
 const cache = atom({ plugin: 'equipo-clawd', key: 'cache' } as const, { enUso: false }, { shape: 'cache-1' })
-// On a subscription the main conversation's prompt cache lives an hour after each request (five minutes only
-// in extra usage, past the plan's limits). Nothing the mod receives says which, so it counts an hour.
+// The engine says when the main conversation's prompt cache goes cold, and whether it lives an hour or five minutes. A
+// Claude Code older than that says nothing: there the mod counts an hour from the last request, which is what it lives
+// on a subscription (in extra usage, past the plan's limits, it is five minutes, and the count is wrong).
 const CADUCIDAD_CACHE = 60 * 60 * 1000
 // The last usage windows a session of this computer read, with when, kept in $.store: the engine only knows them once
 // Claude answers, so a session that starts, after restarting the app or the computer too, shows these until then.
@@ -72,6 +74,14 @@ const tokensDe = (u: Uso | null | undefined) =>
 // A demo agent's tokens grow with its time, so the panel looks as it does with real ones.
 const tokensVistos = (a: Agente, ahora: number) =>
   a.demo && a.estado === 'trabajando' ? Math.round((a.demo.tokens * Math.min(1, (ahora - a.inicio) / a.demo.dura)) / 100) * 100 : a.tokens
+
+// How many agents of a list are at work, how many ended well and, if there are any, how many failed or were stopped.
+const recuento = (lista: readonly Agente[]) => {
+  const trabajando = lista.filter(a => a.estado === 'trabajando').length
+  const terminados = lista.filter(a => a.estado === 'terminado').length
+  const otros = lista.length - trabajando - terminados
+  return [`${trabajando} trabajando`, `${terminados} terminados`, ...(otros > 0 ? [`${otros} parados o con error`] : [])].join(' · ')
+}
 
 const dibujo = (a: Agente) => {
   const pose = a.estado === 'terminado' ? POSES.terminado : a.estado === 'fallo' ? POSES.fallo : a.estado === 'parado' ? POSES.parado : a.profesion
@@ -192,14 +202,20 @@ const quedan = (ms: number) => (ms >= 60_000 ? `${Math.ceil(ms / 60_000)} min` :
 
 type FilaPie = { clave: string; icono: Icono; etiqueta: string; p: number; cifra: string; nota: string; apagado?: boolean }
 
-// The cache's row: in use while a turn of the main conversation runs, then the time left of its hour, then cold.
+// When the main conversation's cache goes cold and how long it lives: as the engine says or, where it says nothing, an
+// hour from the last request. Nothing when there is no cache to speak of; caduca is absent when it is cold already.
+const vidaCache = (c: Cache): { caduca?: number; dura: number } | undefined =>
+  c.real ?? (c.ultimaPeticion === undefined ? undefined : { caduca: c.ultimaPeticion + CADUCIDAD_CACHE, dura: CADUCIDAD_CACHE })
+
+// The cache's row: in use while a turn of the main conversation runs, then the time left of its life, then cold.
 const filaCache = (uso: Consumo, c: Cache, ahora: number): FilaPie[] => {
   const base = { clave: 'cache', icono: 'llama' as const, etiqueta: 'Caché' }
   if (c.enUso) return [{ ...base, p: 0, cifra: 'en uso', nota: 'Claude está trabajando' }]
-  if (c.ultimaPeticion === undefined) return []
-  const pasado = Math.max(0, ahora - c.ultimaPeticion)
-  if (pasado >= CADUCIDAD_CACHE) {
-    const tokens = uso.contexto?.tokens
+  const vida = vidaCache(c)
+  if (!vida) return []
+  const queda = Math.min(vida.dura, (vida.caduca ?? 0) - ahora)
+  if (queda <= 0) {
+    const tokens = c.real?.recarga ?? uso.contexto?.tokens
     return [
       {
         ...base,
@@ -210,7 +226,7 @@ const filaCache = (uso: Consumo, c: Cache, ahora: number): FilaPie[] => {
       },
     ]
   }
-  return [{ ...base, p: (pasado / CADUCIDAD_CACHE) * 100, cifra: quedan(CADUCIDAD_CACHE - pasado), nota: 'hasta que se enfríe' }]
+  return [{ ...base, p: (1 - queda / vida.dura) * 100, cifra: quedan(queda), nota: 'hasta que se enfríe' }]
 }
 
 // The usage windows' rows, in the foot's order. A window whose renewal time has passed starts over, so it shows empty
@@ -265,7 +281,7 @@ async function ajustaReloj($: EngineInterface) {
   const ahora = await $.clock.now()
   const trabajan = (await read($, agentes)).some(a => a.estado === 'trabajando')
   const c = await read($, cache)
-  const caliente = !c.enUso && c.ultimaPeticion !== undefined && ahora - c.ultimaPeticion < CADUCIDAD_CACHE
+  const caliente = !c.enUso && (vidaCache(c)?.caduca ?? 0) > ahora
   const cada = trabajan ? 1000 : caliente ? 15_000 : 0
   if ((reloj?.cada ?? 0) !== cada) {
     reloj?.cancel()
@@ -360,6 +376,22 @@ async function guardaConsumo(
   }
 }
 
+// Keeps what the engine says of the main conversation's prompt cache. Once it has said something, silence means that the
+// conversation started over and has no cache yet; before that, that this Claude Code says nothing of it.
+async function guardaCache($: EngineInterface, medida: SessionPromptCache | undefined) {
+  await update($, cache, c => {
+    if (!medida) return c.real ? { enUso: c.enUso } : c
+    return {
+      ...c,
+      real: {
+        dura: medida.ttl === '5m' ? 5 * 60 * 1000 : CADUCIDAD_CACHE,
+        ...(medida.isWarm && medida.expiresAt !== undefined ? { caduca: medida.expiresAt } : {}),
+        ...(medida.recacheTokens !== undefined ? { recarga: medida.recacheTokens } : {}),
+      },
+    }
+  })
+}
+
 // The last usage windows a session of this computer saved. The engine only has them once Claude answers in this
 // session, so until then the foot shows these, as remembered; newer ones, saved meanwhile by another session, win too.
 async function recuerdaLimites($: EngineInterface) {
@@ -374,7 +406,9 @@ async function recuerdaLimites($: EngineInterface) {
 // windows if this session has none newer, and sets the clock for when they renew.
 async function leeConsumo($: EngineInterface) {
   try {
-    await guardaConsumo($, await $.session.usage())
+    const medida = await $.session.usage()
+    await guardaConsumo($, medida)
+    await guardaCache($, medida.promptCache)
   } catch {
     // The foot waits for the next measurement.
   }
@@ -486,10 +520,13 @@ export const register: Register = on => {
       // A session that starts, or a reload, has no turn of the main conversation running.
       await update($, cache, c => ({ ...c, enUso: false }))
       await leeConsumo($)
-      // A reload drops the demo's timers: end the make-believe agents whose time has passed.
+      // A reload drops the demo's timers: end the make-believe agents whose time has passed, and time the others again.
       const ahora = await $.clock.now()
-      for (const a of await read($, agentes)) {
-        if (a.demo && a.estado === 'trabajando' && ahora - a.inicio >= a.demo.dura) await terminaDemo($, a.id, a.demo.final)
+      for (const { id, estado, inicio, demo } of await read($, agentes)) {
+        if (!demo || estado !== 'trabajando') continue
+        const falta = inicio + demo.dura - ahora
+        if (falta <= 0) await terminaDemo($, id, demo.final)
+        else $.clock.after(falta, () => void terminaDemo($, id, demo.final))
       }
       await ajustaReloj($)
     } catch {
@@ -528,6 +565,7 @@ export const register: Register = on => {
     const r = await next(e)
     try {
       await guardaConsumo($, e, await $.clock.now())
+      await guardaCache($, e.promptCache)
       await ajustaReloj($)
     } catch {
       // The foot is a nicety.
@@ -637,9 +675,14 @@ export const register: Register = on => {
     const res = await next(e)
     const id = e.agentId
     if (!id) {
-      // The main conversation's turn is over: the cache's hour starts to count down.
+      // The main conversation's turn is over: its cache starts to count down, from what the engine says of it now.
       try {
         await update($, cache, c => ({ ...c, enUso: false }))
+        await guardaCache($, (await $.session.usage()).promptCache)
+      } catch {
+        // The foot waits for the next measurement.
+      }
+      try {
         await ajustaReloj($)
       } catch {
         // The foot is a nicety.
@@ -867,9 +910,6 @@ export const register: Register = on => {
     }
 
     const trabajando = lista.filter(a => a.estado === 'trabajando').length
-    const terminados = lista.filter(a => a.estado === 'terminado').length
-    const otros = lista.length - trabajando - terminados
-    const resumen = [`${trabajando} trabajando`, `${terminados} terminados`, ...(otros > 0 ? [`${otros} parados o con error`] : [])].join(' · ')
 
     // The first line of an agent or of a workflow: its name, its time and, once there are any, its tokens. Each is a
     // Text of its own in a row that never wraps (one Text holding coloured parts wraps like a paragraph on the desktop):
@@ -951,7 +991,7 @@ export const register: Register = on => {
         <Box key={`wf-${runId}`} flexDirection="column" gap="xs" borderStyle="round" paddingX={1}>
           {primeraLinea(nombre, cronometro(fin - inicio), activos > 0 ? COLOR.trabajando : undefined, activos === 0, tokens)}
           <Text dimColor size="caption">
-            {`${activos} trabajando · ${miembros.length - activos} terminados`}
+            {recuento(miembros)}
           </Text>
           {ordenados.map(fila)}
           {activos > 0 ? <Button key={`parar-wf-${runId}`} label="STOP workflow" onPress={() => void parar($, runId)} /> : null}
@@ -962,7 +1002,7 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column" gap="sm">
         {controles(trabajando < lista.length)}
-        <Text dimColor>{resumen}</Text>
+        <Text dimColor>{recuento(lista)}</Text>
         {[...sueltos].sort(orden).slice(0, 30).map(fila)}
         {[...grupos.entries()].map(([runId, miembros]) => grupo(runId, miembros))}
         {pie}

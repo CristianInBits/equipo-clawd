@@ -108,6 +108,9 @@ test('la demo llena el panel con cuatro agentes y terminan solos', async ($, on)
 })
 
 test('el tiempo de un agente se lee como un cronómetro, también pasada la hora, y sus tokens en corto', async ($, on) => {
+  // The panel's beat of every second is refused: nothing is drawn until the hour has passed, and its 3,792 beats took this
+  // test close to the kit's five seconds on a busy computer.
+  on('clock.every', { ms: 1000 }, () => ({ deny: 'sin latidos en este test' }))
   const reloj = mock.clock(on, { now: 1_000_000 })
   mock.env(on, { OS: 'Linux' })
   on('ui.open', () => ({ value: { isPlaced: true } }))
@@ -150,6 +153,69 @@ const almacen = (on: On, inicial: Record<string, unknown> = {}) => {
   })
   return guardado
 }
+
+test('tras recargar el mod a mitad de la demo, sus agentes terminan igual a su hora', async ($, on) => {
+  // A reload ends the timers the old copy of the mod was waiting on. Here the demo's own four, one for each agent's whole
+  // time, never fire; the ones asked for after the reload wait for less, so the clock, registered after these, answers them.
+  let perdidos = 0
+  for (const ms of [25_000, 38_000, 50_000, 62_000]) {
+    on('clock.after', { ms }, () => {
+      perdidos += 1
+      return { deny: 'perdido en la recarga' }
+    })
+  }
+  const reloj = mock.clock(on, { now: 5_000_000 })
+  mock.env(on, { OS: 'Linux' })
+  almacen(on)
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.toast', () => ({ value: undefined }))
+  on('audio.play', () => ({ value: undefined }))
+  on('command.register', () => ({ value: { command: 'equipo' } }))
+  on('session.start', (_$, e) => ({ cwd: e.cwd }))
+
+  await $.command.run(ordenEquipo('demo'))
+  const ui = await $.ui.mount({ ...PANEL, surface: 'desktop' })
+  await reloj.advance(30_000)
+  expect(perdidos).toBe(4)
+  expect((await ui.find({ type: 'Text', text: /^4 trabajando · 0 terminados$/ })) !== undefined).toBe(true)
+
+  // The reload ends at once the agent whose 25 seconds have passed, and leaves the others at work until their own time.
+  await $.session.start({ cwd: 'C:\\proyecto', surface: 'desktop', isInteractive: true })
+  expect((await ui.find({ type: 'Text', text: /^3 trabajando · 1 terminados$/ })) !== undefined).toBe(true)
+  await reloj.advance(40_000)
+  expect((await ui.find({ type: 'Text', text: /^0 trabajando · 3 terminados · 1 parados o con error$/ })) !== undefined).toBe(true)
+  // The longest one still ran its 62 seconds.
+  expect((await ui.find({ type: 'Text', text: /^1:02$/ })) !== undefined).toBe(true)
+  await ui.unmount()
+})
+
+test('la cabecera de un workflow cuenta aparte los agentes parados o con error', async ($, on) => {
+  mock.clock(on, { now: 1_000_000 })
+  mock.env(on, { OS: 'Linux' })
+  almacen(on)
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.toast', () => ({ value: undefined }))
+  on('audio.play', () => ({ value: undefined }))
+  let n = 0
+  on('agent.spawn', () => ({ model: 'claude-haiku-5-5', agentId: `g${++n}` }))
+  on('turn.complete', () => ({ text: '' }))
+
+  for (const agentIndex of [1, 2, 3, 4]) {
+    await $.agent.spawn({ ...encargo(`Paso ${agentIndex}`, `Paso ${agentIndex}`, 'general-purpose'), workflow: { runId: 'wf_1', agentIndex } })
+  }
+  const ui = await $.ui.mount({ ...PANEL, surface: 'desktop' })
+  // The group's header; the panel's own summary, above it, is no caption.
+  const cabecera = async () => (await ui.findAll({ type: 'Text', text: / trabajando · / })).find(t => t.props.size === 'caption')?.text
+  const acaba = (agentId: string, reason: 'answer' | 'error' | 'aborted') =>
+    $.turn.complete({ answer: '', durationMs: 5000, isAborted: reason === 'aborted', turnId: `t-${agentId}`, agentId, reason })
+
+  await acaba('g1', 'answer')
+  expect(await cabecera()).toBe('3 trabajando · 1 terminados')
+  await acaba('g2', 'error')
+  await acaba('g3', 'aborted')
+  expect(await cabecera()).toBe('1 trabajando · 1 terminados · 2 parados o con error')
+  await ui.unmount()
+})
 
 test('el botón de sonido lo apaga y lo enciende, y lo guarda para las demás sesiones', async ($, on) => {
   const reloj = mock.clock(on, { now: 9_000_000 })
@@ -342,7 +408,7 @@ test('una ventana que se renueva con el panel abierto se vacía a su hora, aunqu
   await ui.unmount()
 })
 
-test('la caché cuenta una hora desde la última petición de la conversación y después se enfría', async ($, on) => {
+test('sin los datos reales de la caché, como con un Claude Code anterior, el pie cuenta una hora desde la última petición y después se enfría', async ($, on) => {
   const reloj = mock.clock(on, { now: 50_000_000 })
   on('turn.start', (_$, e) => ({ turnId: e.turnId }))
   on('turn.step', async function* (_$, e) {
@@ -370,6 +436,72 @@ test('la caché cuenta una hora desde la última petición de la conversación y
   await reloj.advance(43 * 60_000)
   expect((await ui.find({ type: 'Text', text: /^fría$/ })) !== undefined).toBe(true)
   expect((await ui.find({ type: 'Text', text: /el próximo mensaje vuelve a cargar la conversación/ })) !== undefined).toBe(true)
+  await ui.unmount()
+})
+
+test('con los datos reales de la caché, el pie cuenta hasta su caducidad, dice lo que habrá que volver a cargar y se vacía al empezar de cero', async ($, on) => {
+  const reloj = mock.clock(on, { now: 50_000_000 })
+  almacen(on)
+  on('session.measure', (_$, e) => ({ changed: e.changed }))
+  const contexto = { tokens: 80_000, window: 1_000_000, percent: 8 }
+  // In extra usage the cache lives five minutes, not an hour: a minute of them has gone.
+  await $.session.measure({
+    context: contexto,
+    rateLimits: [],
+    promptCache: { isWarm: true, expiresAt: reloj.now() + 4 * 60_000, ttl: '5m', recacheTokens: 52_000 },
+    changed: ['context', 'promptCache'],
+  })
+
+  const ui = await $.ui.mount({ ...PANEL, surface: 'desktop' })
+  const barra = async () => (await ui.findAll({ type: 'Svg' })).find(s => String(s.props.alt).startsWith('Caché: '))?.props
+  expect((await barra())?.alt).toBe('Caché: 4 min')
+  // One minute out of five: a fifth of the bar, in green.
+  expect(String((await barra())?.source).split('#639922').length - 1).toBe(4)
+  // Nobody works: the measurement alone set the clock that redraws the foot.
+  await reloj.advance(3.5 * 60_000)
+  expect((await barra())?.alt).toBe('Caché: 30 s')
+  await reloj.advance(45_000)
+  expect((await barra())?.alt).toBe('Caché: fría')
+  expect((await ui.find({ type: 'Text', text: /^el próximo mensaje vuelve a cargar 52 k tokens$/ })) !== undefined).toBe(true)
+
+  // A conversation that starts over has no cache until its first answer, so the foot has no row for it.
+  await $.session.measure({ context: contexto, rateLimits: [], changed: ['promptCache'] })
+  expect((await barra()) === undefined).toBe(true)
+  await ui.unmount()
+})
+
+test('al acabar un turno, el pie lee la caducidad real de la caché en lugar de suponer una hora', async ($, on) => {
+  const reloj = mock.clock(on, { now: 50_000_000 })
+  almacen(on)
+  on('turn.start', (_$, e) => ({ turnId: e.turnId }))
+  on('turn.step', async function* (_$, e) {
+    return {
+      turnId: e.turnId,
+      index: e.index,
+      answer: 'Hecho.',
+      toolUses: [],
+      stopReason: 'end_turn',
+      usage: { input_tokens: 12, output_tokens: 3, cache_read_input_tokens: 0, cache_creation_input_tokens: 9000, model: 'claude-opus-5-5' },
+    }
+  })
+  on('turn.complete', () => ({ text: 'hecho' }))
+  on('session.usage', () => ({
+    value: {
+      startedAt: 0,
+      context: { tokens: 9_012, window: 1_000_000, percent: 1 },
+      rateLimits: [],
+      promptCache: { isWarm: true, expiresAt: reloj.now() + 5 * 60_000, ttl: '5m' as const, recacheTokens: 9_012 },
+    },
+  }))
+
+  const ui = await $.ui.mount({ ...PANEL, surface: 'desktop' })
+  await $.turn.start({ text: 'Hola', turnId: 'm1' })
+  for await (const _trozo of $.turn.step({ turnId: 'm1', index: 0, model: 'claude-opus-5-5', messageCount: 1 })) {
+    // The test's own answer streams nothing.
+  }
+  expect((await ui.find({ type: 'Text', text: /^en uso$/ })) !== undefined).toBe(true)
+  await $.turn.complete({ answer: 'Hecho.', durationMs: 1000, isAborted: false, turnId: 'm1', reason: 'answer' })
+  expect((await ui.find({ type: 'Text', text: /^5 min$/ })) !== undefined).toBe(true)
   await ui.unmount()
 })
 
